@@ -174,8 +174,20 @@ app.get('/api/profile', verifyToken, (req, res) => {
 app.post('/api/products', verifyToken, verifyAdmin, async (req, res) => {
     const { name, description, price, stock, image_url } = req.body;
 
-    if (!name || !price || !stock) {
-        return res.status(400).json({ message: 'Name, price, and stock are required.' });
+    const normalizedName = typeof name === 'string' ? name.trim() : '';
+    const parsedPrice = Number(price);
+    const parsedStock = Number(stock);
+
+    if (
+        !normalizedName ||
+        price === undefined || price === null || String(price).trim() === '' ||
+        !Number.isFinite(parsedPrice) || parsedPrice < 0 ||
+        stock === undefined || stock === null || String(stock).trim() === '' ||
+        !Number.isInteger(parsedStock) || parsedStock < 0
+    ) {
+        return res.status(400).json({
+            message: 'Name must be non-empty, price must be a non-negative number, and stock must be a non-negative integer.'
+        });
     }
 
     try {
@@ -184,7 +196,7 @@ app.post('/api/products', verifyToken, verifyAdmin, async (req, res) => {
           VALUES($1, $2, $3, $4, $5)
           RETURNING id, name, description, price, stock, image_url
         `;
-        const values = [name, description, price, stock, image_url];
+        const values = [normalizedName, description, parsedPrice, parsedStock, image_url];
 
         const result = await client.query(query, values);
 
@@ -261,13 +273,21 @@ app.post('/api/cart', verifyToken, async (req, res) => {
     const { product_id, quantity } = req.body;
     const user_id = req.user.userId;
 
-    if (!product_id || !quantity) {
-        return res.status(400).json({ message: 'Product ID and quantity are required.' });
+    const parsedProductId = Number(product_id);
+    const parsedQuantity = Number(quantity);
+
+    if (
+        !Number.isInteger(parsedProductId) || parsedProductId <= 0 ||
+        !Number.isInteger(parsedQuantity) || parsedQuantity <= 0
+    ) {
+        return res.status(400).json({
+            message: 'Product ID and quantity must be positive integers.'
+        });
     }
 
     try {
         const productQuery = 'SELECT price FROM products WHERE id = $1';
-        const productResult = await client.query(productQuery, [product_id]);
+        const productResult = await client.query(productQuery, [parsedProductId]);
 
         if (productResult.rows.length === 0) {
             return res.status(404).json({ message: 'Product not found.' });
@@ -280,7 +300,7 @@ app.post('/api/cart', verifyToken, async (req, res) => {
           VALUES(NULL, $1, $2, $3)
           RETURNING *
         `;
-        const insertValues = [product_id, quantity, productPrice];
+        const insertValues = [parsedProductId, parsedQuantity, productPrice];
         const result = await client.query(insertQuery, insertValues);
 
         res.status(201).json({
