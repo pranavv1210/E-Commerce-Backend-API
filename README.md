@@ -168,9 +168,9 @@ This is the API documentation for all available endpoints. The base URL for all 
 | `POST` | `/api/login` | Authenticates a user and returns a JWT for future requests. | Public | `{ "email": "user@example.com", "password": "password123" }` | `{ "message": "Login successful!", "token": "eyJhbGciOiJIUzI1Ni..." }` |
 | `GET` | `/api/profile` | Retrieves the authenticated user's details from their JWT. | **Protected** | N/A | `{ "message": "You have access to a protected route!", "user": { "userId": 1, "email": "user@example.com" } }` |
 | `GET` | `/api/products` | Retrieves a list of all products in the store. | Public | N/A | `[ { "id": 1, "name": "Wireless Mouse", ... } ]` |
-| `POST` | `/api/products` | Adds a new product to the catalog. | **Protected** | `{ "name": "New Product", "price": 10.00, "stock": 50 }` | `{ "message": "Product added successfully!" }` |
-| `PUT` | `/api/products/:id` | Updates an existing product by its ID. | **Protected** | `{ "price": 9.99 }` | `{ "message": "Product updated successfully!" }` |
-| `DELETE` | `/api/products/:id` | Deletes a product by its ID. | **Protected** | N/A | `{ "message": "Product deleted successfully!" }` |
+| `POST` | `/api/products` | Adds a new product to the catalog. | **Admin only** | `{ "name": "New Product", "price": 10.00, "stock": 50 }` | `{ "message": "Product added successfully!" }` |
+| `PUT` | `/api/products/:id` | Updates an existing product by its ID. | **Admin only** | `{ "price": 9.99 }` | `{ "message": "Product updated successfully!" }` |
+| `DELETE` | `/api/products/:id` | Deletes an existing product by its ID. | **Admin only** | N/A | `{ "message": "Product deleted successfully!" }` |
 | `POST` | `/api/cart` | Adds a product and quantity to the user's cart. | **Protected** | `{ "product_id": 1, "quantity": 1 }` | `{ "message": "Item added to cart successfully!" }` |
 | `GET` | `/api/cart` | Retrieves the contents of the user's shopping cart. | **Protected** | N/A | `[ { "product_id": 1, "name": "Wireless Mouse", "quantity": 1, ... } ]` |
 | `POST` | `/api/checkout` | Finalizes the order, updates product stock, and creates a new order record. | **Protected** | N/A | `{ "message": "Checkout successful!", "order_id": 1, "total_amount": 10.00 }` |
