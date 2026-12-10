@@ -1,185 +1,144 @@
 # 🌐 E-Commerce Backend API
 
-An in-depth backend API for an e-commerce platform, built as a comprehensive learning project by Pranav. This API serves as the "brain" of an online store, managing all business logic and data for users, products, and orders. The project demonstrates a foundational understanding of secure API design and database management, making it an excellent resource for anyone looking to learn backend development.
+A Node.js and Express REST API for a PostgreSQL-backed e-commerce application. It demonstrates user registration and login, JWT-protected routes, administrator-only catalog management, carts, checkout, and order history.
 
-## ✨ Key Features in Detail
+## Features
 
-  * **User Management:** Handles the full user lifecycle, from secure registration with password hashing to a token-based login system for seamless access.
-  * **Authentication & Security:** Implements JSON Web Tokens (JWT) to secure protected routes, ensuring that sensitive data and administrative actions can only be performed by authenticated users.
-  * **Product Management:** Provides full **CRUD (Create, Read, Update, Delete)** functionality, allowing for the comprehensive management of all product data in the store.
-  * **Shopping Cart:** A robust system that allows users to add items to a temporary cart before a final purchase.
-  * **Checkout Process:** A complex, multi-step endpoint that uses a database transaction to ensure data integrity. It verifies product stock, creates a new order, and updates product inventory in a single, atomic operation.
-  * **Order History:** Allows an authenticated user to view their complete list of past orders, providing a detailed view of their purchases.
+- Password hashing with bcrypt and JWT-based authentication.
+- Public product catalog reads and administrator-only product mutations.
+- Input validation for product creation and cart additions.
+- Transaction-based checkout with stock checks and inventory updates.
+- Authenticated profile and order-history endpoints.
 
-## ⚙️ The Technology Stack
+## Technology stack
 
-This project was built using a powerful and modern set of backend technologies.
+- Node.js and Express
+- PostgreSQL and `pg`
+- bcrypt and jsonwebtoken
+- dotenv
 
-  * **Node.js:** A JavaScript runtime environment that allows for building fast and scalable server-side applications.
-  * **Express.js:** A minimalist and flexible Node.js web framework that provides a robust set of features for building RESTful APIs.
-  * **PostgreSQL:** A powerful, open-source relational database. It was chosen for its data integrity features and ability to enforce clear relationships between tables.
-  * **`bcrypt`:** A library used to securely hash and salt user passwords, ensuring they are never stored in plain text.
-  * **`jsonwebtoken`:** A library for creating and verifying JSON Web Tokens (JWTs), which are used for stateless authentication.
-  * **`dotenv`:** A module that loads environment variables from a `.env` file, keeping sensitive data out of the codebase.
+## Prerequisites
 
-## 🛠️ Prerequisites
+- Node.js and npm
+- PostgreSQL
+- A REST client such as Postman or Thunder Client
 
-Before you can run this project, you need to have the following tools installed and configured on your machine.
+## Setup
 
-  * **Node.js & npm:** These are essential for running the JavaScript server.
-  * **PostgreSQL:** The database server where all the application's data is stored.
-  * **Git:** A version control system used to manage the project's code.
-  * **A REST Client:** A tool like **Thunder Client** (recommended) or Postman is required to send API requests and test the endpoints.
+1. Clone the repository and install dependencies:
 
-## 🏁 Getting Started
+   ```bash
+   git clone https://github.com/pranavv1210/E-Commerce-Backend-API.git
+   cd E-Commerce-Backend-API
+   npm install
+   ```
 
-Follow these instructions in order to get the project up and running on your local machine.
+2. Create a PostgreSQL database named `ecommerce_api_db` and apply the schema below (or the equivalent schema in your database setup).
 
-### Step 1: Clone the Repository
+   ```sql
+   CREATE TABLE users (
+     id SERIAL PRIMARY KEY,
+     email VARCHAR(255) UNIQUE NOT NULL,
+     password_hash VARCHAR(255) NOT NULL,
+     is_admin BOOLEAN DEFAULT FALSE,
+     created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
+   );
 
-Clone the project from your GitHub repository to your local machine using the command line.
+   CREATE TABLE products (
+     id SERIAL PRIMARY KEY,
+     name VARCHAR(255) NOT NULL,
+     description TEXT,
+     price NUMERIC(10, 2) NOT NULL,
+     stock INTEGER NOT NULL,
+     image_url VARCHAR(255),
+     created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
+   );
 
-```bash
-git clone https://github.com/pranavv1210/E-Commerce-Backend-API.git
-cd E-Commerce-Backend-API
-```
+   CREATE TABLE orders (
+     id SERIAL PRIMARY KEY,
+     user_id INTEGER NOT NULL REFERENCES users(id),
+     total_amount NUMERIC(10, 2) NOT NULL,
+     status VARCHAR(50) DEFAULT 'pending',
+     created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
+   );
 
-### Step 2: Install Dependencies
+   CREATE TABLE order_items (
+     id SERIAL PRIMARY KEY,
+     order_id INTEGER REFERENCES orders(id) ON DELETE CASCADE,
+     product_id INTEGER NOT NULL REFERENCES products(id) ON DELETE CASCADE,
+     quantity INTEGER NOT NULL,
+     price NUMERIC(10, 2) NOT NULL
+   );
+   ```
 
-Navigate into the project directory and install all the required Node.js packages.
+3. Create a root `.env` file:
 
-```bash
-npm install
-```
+   ```dotenv
+   PORT=3000
+   DB_HOST=localhost
+   DB_USER=postgres
+   DB_PASSWORD=YOUR_POSTGRES_PASSWORD
+   DB_NAME=ecommerce_api_db
+   DB_PORT=5432
+   JWT_SECRET=replace_with_a_random_secret_at_least_32_characters_long
+   ```
 
-### Step 3: Database Setup
+   Generate a strong secret locally:
 
-This is the most critical step. You'll set up your PostgreSQL database using the provided scripts.
+   ```bash
+   node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"
+   ```
 
-1.  **Create Database:** Use `pgAdmin` or the `psql` command line tool to create a new, empty database named **`ecommerce_api_db`**.
+   The server exits at startup if `JWT_SECRET` is missing or shorter than 32 characters. Keep `.env` out of version control and never reuse the example value.
 
-2.  **Run Schema Script:** Run the following SQL script to create all the necessary tables. You can paste this into the `Query Tool` in `pgAdmin`.
+4. Start the API:
 
-    ```sql
-    -- This script creates the tables for the E-Commerce API database.
+   ```bash
+   node server.js
+   ```
 
-    -- Create the 'users' table
-    CREATE TABLE users (
-        id SERIAL PRIMARY KEY,
-        email VARCHAR(255) UNIQUE NOT NULL,
-        password_hash VARCHAR(255) NOT NULL,
-        is_admin BOOLEAN DEFAULT FALSE,
-        created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
-    );
+   The default base URL is `http://localhost:3000`.
 
-    -- Create the 'products' table
-    CREATE TABLE products (
-        id SERIAL PRIMARY KEY,
-        name VARCHAR(255) NOT NULL,
-        description TEXT,
-        price NUMERIC(10, 2) NOT NULL,
-        stock INTEGER NOT NULL,
-        image_url VARCHAR(255),
-        created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
-    );
+## Authentication and authorization
 
-    -- Create the 'orders' table
-    CREATE TABLE orders (
-        id SERIAL PRIMARY KEY,
-        user_id INTEGER NOT NULL REFERENCES users(id),
-        total_amount NUMERIC(10, 2) NOT NULL,
-        status VARCHAR(50) DEFAULT 'pending',
-        created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
-    );
+- Register with `POST /api/register`, then log in with `POST /api/login`.
+- Send the returned token on protected requests using `Authorization: Bearer <token>`.
+- Catalog creation, update, and deletion require a valid token **and** a database user whose `is_admin` value is `true`.
+- New users default to non-admin. Grant administrator access only through a trusted database administration process; do not expose an unauthenticated admin-promotion endpoint.
 
-    -- Create the 'order_items' table to manage the many-to-many relationship
-    CREATE TABLE order_items (
-        id SERIAL PRIMARY KEY,
-        order_id INTEGER REFERENCES orders(id) ON DELETE CASCADE,
-        product_id INTEGER NOT NULL REFERENCES products(id) ON DELETE CASCADE,
-        quantity INTEGER NOT NULL,
-        price NUMERIC(10, 2) NOT NULL
-    );
-    ```
+## API endpoints
 
-3.  **Run Seed Data Script:** Run the following SQL script to populate your `products` table with initial data.
+| Method | Endpoint | Access | Purpose |
+|---|---|---|---|
+| `POST` | `/api/register` | Public | Create an account |
+| `POST` | `/api/login` | Public | Authenticate and receive a JWT |
+| `GET` | `/api/profile` | Authenticated | Read the token's user profile |
+| `GET` | `/api/products` | Public | List products |
+| `POST` | `/api/products` | Admin | Create a product |
+| `PUT` | `/api/products/:id` | Admin | Update a product |
+| `DELETE` | `/api/products/:id` | Admin | Delete a product |
+| `POST` | `/api/cart` | Authenticated | Add a product and quantity |
+| `GET` | `/api/cart` | Authenticated | Read cart items |
+| `POST` | `/api/checkout` | Authenticated | Create an order and update stock |
+| `GET` | `/api/orders` | Authenticated | Read order history |
 
-    ```sql
-    -- This script adds sample data to the products table.
+## Request validation currently implemented
 
-    INSERT INTO products (name, description, price, stock, image_url)
-    VALUES (
-      'Wireless Mouse', 
-      'A high-quality wireless mouse with ergonomic design.', 
-      25.50, 
-      100, 
-      'https://example.com/images/mouse.jpg'
-    );
+- Product creation requires a non-empty name, a finite non-negative price, and a non-negative integer stock value.
+- Cart additions require positive integer product IDs and quantities.
+- Missing or invalid product/cart values are rejected with HTTP 400.
+- A cart addition for an unknown product returns HTTP 404.
 
-    INSERT INTO products (name, description, price, stock, image_url)
-    VALUES (
-      'Mechanical Keyboard', 
-      'A durable mechanical keyboard with RGB backlighting.', 
-      89.99, 
-      50, 
-      'https://example.com/images/keyboard.jpg'
-    );
-    ```
+Use valid JSON request bodies and send `Content-Type: application/json`.
 
-4.  **Configure Environment Variables:** Create a file named `.env` in the root of your project and add the following contents. Make sure to replace the placeholder values with your actual database password and a unique secret key.
+## Notes and limitations
 
-    ```
-    PORT=3000
+This repository is a learning project. Before using it for real customers, add automated API/database tests and review cart ownership, checkout concurrency, and transaction behavior. The current endpoint implementation should not be treated as a production-ready multi-user commerce system.
 
-    DB_HOST=localhost
-    DB_USER=postgres
-    DB_PASSWORD=YOUR_POSTGRES_PASSWORD
-    DB_NAME=ecommerce_api_db
-    DB_PORT=5432
+## Contributing
 
-    JWT_SECRET=replace_with_generated_64_character_hex_value
-    ```
+Improvements are welcome through focused issues and pull requests.
 
-Generate a strong JWT secret with Node.js and paste the output into `JWT_SECRET`:
-
-```bash
-node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"
-```
-
-The server now refuses to start if the secret is missing or shorter than 32 characters.
-
-### Step 4: Run the Server
-
-Start the Node.js server.
-
-```bash
-node server.js
-```
-
-The server will be running on `http://localhost:3000`.
-
-## ⚙️ API Endpoints
-
-This is the API documentation for all available endpoints. The base URL for all requests is `http://localhost:3000`.
-
-| Method | Endpoint | Description | Auth | Sample Request | Sample Response |
-| :--- | :--- | :--- | :--- | :--- | :--- |
-| `POST` | `/api/register` | Creates a new user account with a hashed password. | Public | `{ "email": "user@example.com", "password": "password123" }` | `{ "message": "User registered successfully!" }` |
-| `POST` | `/api/login` | Authenticates a user and returns a JWT for future requests. | Public | `{ "email": "user@example.com", "password": "password123" }` | `{ "message": "Login successful!", "token": "eyJhbGciOiJIUzI1Ni..." }` |
-| `GET` | `/api/profile` | Retrieves the authenticated user's details from their JWT. | **Protected** | N/A | `{ "message": "You have access to a protected route!", "user": { "userId": 1, "email": "user@example.com" } }` |
-| `GET` | `/api/products` | Retrieves a list of all products in the store. | Public | N/A | `[ { "id": 1, "name": "Wireless Mouse", ... } ]` |
-| `POST` | `/api/products` | Adds a new product to the catalog. | **Admin only** | `{ "name": "New Product", "price": 10.00, "stock": 50 }` | `{ "message": "Product added successfully!" }` |
-| `PUT` | `/api/products/:id` | Updates an existing product by its ID. | **Admin only** | `{ "price": 9.99 }` | `{ "message": "Product updated successfully!" }` |
-| `DELETE` | `/api/products/:id` | Deletes an existing product by its ID. | **Admin only** | N/A | `{ "message": "Product deleted successfully!" }` |
-| `POST` | `/api/cart` | Adds a product and quantity to the user's cart. | **Protected** | `{ "product_id": 1, "quantity": 1 }` | `{ "message": "Item added to cart successfully!" }` |
-| `GET` | `/api/cart` | Retrieves the contents of the user's shopping cart. | **Protected** | N/A | `[ { "product_id": 1, "name": "Wireless Mouse", "quantity": 1, ... } ]` |
-| `POST` | `/api/checkout` | Finalizes the order, updates product stock, and creates a new order record. | **Protected** | N/A | `{ "message": "Checkout successful!", "order_id": 1, "total_amount": 10.00 }` |
-| `GET` | `/api/orders` | Retrieves a list of all past orders for the authenticated user. | **Protected** | N/A | `[ { "order_id": 1, "total_amount": 10.00, "status": "completed", "items": [ ... ] } ]` |
-
-## 🤝 Contribution
-
-This is an open-source project. If you'd like to contribute, feel free to open an issue or submit a pull request.
-
------
+---
 
 © 2025 Pranav. All Rights Reserved.
