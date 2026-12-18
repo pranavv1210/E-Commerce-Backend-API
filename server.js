@@ -94,14 +94,18 @@ app.get('/', (req, res) => {
 // User registration endpoint
 app.post('/api/register', async (req, res) => {
     const { email, password } = req.body;
-    if (!email || !password) {
-        return res.status(400).json({ message: 'Email and password are required.' });
+    if (
+        typeof email !== 'string' || !email.trim() ||
+        typeof password !== 'string' || !password.trim()
+    ) {
+        return res.status(400).json({ message: 'A non-empty email and password are required.' });
     }
+    const normalizedEmail = email.trim();
     try {
         const saltRounds = 10;
         const passwordHash = await bcrypt.hash(password, saltRounds);
         const query = 'INSERT INTO users(email, password_hash) VALUES($1, $2) RETURNING id, email';
-        const values = [email, passwordHash];
+        const values = [normalizedEmail, passwordHash];
         const result = await client.query(query, values);
         res.status(201).json({
             message: 'User registered successfully!',
@@ -122,12 +126,16 @@ app.post('/api/register', async (req, res) => {
 // User login endpoint
 app.post('/api/login', async (req, res) => {
     const { email, password } = req.body;
-    if (!email || !password) {
-        return res.status(400).json({ message: 'Email and password are required.' });
+    if (
+        typeof email !== 'string' || !email.trim() ||
+        typeof password !== 'string' || !password.trim()
+    ) {
+        return res.status(400).json({ message: 'A non-empty email and password are required.' });
     }
+    const normalizedEmail = email.trim();
     try {
         const query = 'SELECT * FROM users WHERE email = $1';
-        const result = await client.query(query, [email]);
+        const result = await client.query(query, [normalizedEmail]);
         if (result.rows.length === 0) {
             return res.status(401).json({ message: 'Invalid credentials.' });
         }
