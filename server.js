@@ -46,10 +46,10 @@ async function startServer() {
 // Middleware to verify a JWT and attach user data to the request
 function verifyToken(req, res, next) {
     const authHeader = req.headers['authorization'];
-    const token = authHeader && authHeader.split(' ')[1];
+    const [scheme, token, ...extra] = (authHeader || '').trim().split(/\s+/);
 
-    if (token == null) {
-        return res.status(401).json({ message: 'Authorization token is missing.' });
+    if (scheme !== 'Bearer' || !token || extra.length > 0) {
+        return res.status(401).json({ message: 'A Bearer authorization token is required.' });
     }
 
     jwt.verify(token, JWT_SECRET, (err, user) => {
