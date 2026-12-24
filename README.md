@@ -122,6 +122,13 @@ A Node.js and Express REST API for a PostgreSQL-backed e-commerce application. I
 | `POST` | `/api/checkout` | Authenticated | Create an order and update stock |
 | `GET` | `/api/orders` | Authenticated | Read order history |
 
+## Authentication response behavior
+
+- Registration and login reject missing, non-string, or whitespace-only email/password values with HTTP 400.
+- Registration trims surrounding email whitespace before storing it and returns HTTP 409 when the email is already registered.
+- Login returns the same HTTP 401 `Invalid credentials.` response for an unknown email or a password mismatch.
+- Protected routes return HTTP 401 when the Bearer token is missing or malformed, and HTTP 403 when a supplied token cannot be verified.
+
 ## Request validation currently implemented
 
 - Product creation requires a non-empty name, a finite non-negative price, and a non-negative integer stock value.
