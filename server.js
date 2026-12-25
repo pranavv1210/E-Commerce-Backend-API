@@ -223,6 +223,20 @@ app.put('/api/products/:id', verifyToken, verifyAdmin, async (req, res) => {
     const { id } = req.params;
     const { name, description, price, stock, image_url } = req.body;
 
+    if (!Number.isInteger(Number(id)) || Number(id) <= 0) {
+        return res.status(400).json({ message: 'Product ID must be a positive integer.' });
+    }
+
+    if (name !== undefined && (typeof name !== 'string' || !name.trim())) {
+        return res.status(400).json({ message: 'Product name must be a non-empty string.' });
+    }
+    if (price !== undefined && (price === null || String(price).trim() === '' || !Number.isFinite(Number(price)) || Number(price) < 0)) {
+        return res.status(400).json({ message: 'Price must be a non-negative number.' });
+    }
+    if (stock !== undefined && (stock === null || String(stock).trim() === '' || !Number.isInteger(Number(stock)) || Number(stock) < 0)) {
+        return res.status(400).json({ message: 'Stock must be a non-negative integer.' });
+    }
+
     try {
         const query = `
           UPDATE products
