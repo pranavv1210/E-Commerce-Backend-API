@@ -94,10 +94,10 @@ A Node.js and Express REST API for a PostgreSQL-backed e-commerce application. I
 4. Start the API:
 
    ```bash
-   node server.js
+   npm start
    ```
 
-   The default base URL is `http://localhost:3000`.
+   The `npm start` script launches the existing `server.js` entry point. The default base URL is `http://localhost:3000`.
 
 ## Authentication and authorization
 
